@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>عثمان CHESS Online</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root{--bg:#10151d;--panel:#1b2430;--text:#f4f6f8;--muted:#aab4c0;--gold:#d6ad60;--light:#f0d9b5;--dark:#b58863}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#263342,#10151d 65%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;padding:16px}
+main{max-width:900px;margin:auto}.top{text-align:center;margin:8px 0 18px}.top h1{margin:0;color:var(--gold);font-size:clamp(28px,5vw,42px)}.top p{margin:6px 0;color:var(--muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;align-items:start}
+.panel{background:rgba(27,36,48,.96);border:1px solid #354252;border-radius:18px;padding:14px;box-shadow:0 18px 50px #0005}
+.player{display:flex;justify-content:space-between;align-items:center;padding:8px 5px;color:var(--muted);font-weight:650}.player strong{color:var(--text)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;border:5px solid #293543;border-radius:5px;overflow:hidden;direction:ltr;touch-action:manipulation}
+.square{border:0;padding:0;display:grid;place-items:center;position:relative;cursor:pointer;aspect-ratio:1;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(25px,7vw,62px);line-height:1}
+.light{background:var(--light)}.dark{background:var(--dark)}.white-piece{color:#fffdf4;text-shadow:1px 1px 1px #222,-1px -1px 1px #222}.black-piece{color:#171717;text-shadow:0 1px 1px #eee}
+.selected{box-shadow:inset 0 0 0 5px #e8c547}.target:after{content:"";width:23%;height:23%;border-radius:50%;background:#176b3a99;position:absolute}.capture:after{content:"";position:absolute;inset:4%;border:5px solid #176b3a99;border-radius:50%}
+h2{font-size:18px;margin:4px 0 12px}.status{background:#111923;border-radius:12px;padding:13px;margin:4px 0 14px;line-height:1.6}.status b{color:var(--gold)}
+.btn{border:0;border-radius:10px;padding:11px 14px;background:var(--gold);color:#171717;font-weight:800;cursor:pointer}.btn.secondary{background:#344252;color:white}.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1}.input{width:100%;padding:11px;border-radius:10px;border:1px solid #465668;background:#111923;color:white;font-size:15px;margin:5px 0 9px}
+.moves{height:200px;overflow:auto;background:#111923;border-radius:12px;padding:10px;direction:ltr;text-align:left;font-family:ui-monospace,monospace;color:#dce3ea}.move-row{display:grid;grid-template-columns:35px 1fr 1fr;gap:8px;padding:5px;border-bottom:1px solid #273341}
+.small{font-size:12px;color:var(--muted);line-height:1.6}.notice{padding:10px;border-radius:10px;background:#172331;color:#cbd5df;margin:8px 0}.footer{text-align:center;color:#8793a1;font-size:12px;margin-top:16px}
+@media(max-width:720px){body{padding:10px}.layout{grid-template-columns:1fr}.side{order:2}.square{font-size:clamp(25px,10vw,55px)}}
+</style></head>
+<body><main>
+<header class="top"><h1>عثمان CHESS ♟</h1><p>العب مع صديقك أونلاين من جهازين مختلفين</p></header>
+<div class="layout">
+<section class="panel">
+<div class="player"><strong>♚ الأسود</strong><span id="blackLabel">بانتظار اللاعب</span></div>
+<div id="board" class="board"></div>
+<div class="player"><strong>♔ الأبيض</strong><span id="whiteLabel">صاحب الغرفة</span></div>
+<div class="notice" id="status">أنشئ غرفة أو أدخل رمز صديقك للبدء.</div>
+<div class="row"><button class="btn secondary" id="undo" disabled>تراجع</button><button class="btn" id="reset" disabled>إعادة المباراة</button></div>
+</section>
+<aside class="panel side">
+<h2>الاتصال بالمباراة</h2>
+<div class="row"><button class="btn" id="create">إنشاء غرفة</button></div>
+<label class="small" for="room">أو أدخل رمز الغرفة</label>
+<input id="room" class="input" placeholder="الصق رمز صديقك هنا" autocomplete="off">
+<button class="btn secondary" id="join" style="width:100%">انضمام إلى الغرفة</button>
+<div id="shareBox" hidden>
+<div class="notice"><b>رمز غرفتك:</b><div id="roomCode" dir="ltr" style="overflow-wrap:anywhere;margin-top:5px"></div></div>
+<button class="btn" id="copy" style="width:100%">نسخ رابط الدعوة</button>
+</div>
+<p class="small" id="connection">الحالة: غير متصل</p>
+<h2>النقلات</h2><div class="moves" id="moves"><span style="color:#82909e">لا توجد نقلات بعد</span></div>
+<p class="small">الأبيض ينشئ الغرفة، والأسود ينضم باستخدام الرمز. لا تغلق الصفحة أثناء المباراة.</p>
+</aside></div>
+<div class="footer">عثمان CHESS Online · نسخة تجريبية مجانية</div>
+</main>
+<script>
+(()=> {
+ const game=new Chess(), boardEl=document.getElementById('board'), statusEl=document.getElementById('status'), movesEl=document.getElementById('moves');
+ const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟︎'};
+ let peer=null,conn=null,role=null,selected=null,targets=[],busy=false,roomId=null;
+ const files='abcdefgh';
+ const setConn=t=>document.getElementById('connection').textContent='الحالة: '+t;
+ function send(obj){if(conn&&conn.open)conn.send(obj)}
+ function render(){
+  boardEl.innerHTML='';const pos=game.board();
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+   const sq=files[c]+(8-r),p=pos[r][c],el=document.createElement('button');el.type='button';el.className='square '+((r+c)%2===0?'light':'dark');el.dataset.square=sq;
+   if(p){el.textContent=glyph[p.color+p.type];el.classList.add(p.color==='w'?'white-piece':'black-piece')}
+   if(selected===sq)el.classList.add('selected');if(targets.includes(sq))el.classList.add(p?'capture':'target');
+   el.addEventListener('click',()=>clickSquare(sq));
+   el.draggable=!!p;el.addEventListener('dragstart',e=>{if(p&&p.color===game.turn()&&p.color===role)e.dataTransfer.setData('text/plain',sq);else e.preventDefault()});
+   el.addEventListener('dragover',e=>e.preventDefault());el.addEventListener('drop',e=>{e.preventDefault();const from=e.dataTransfer.getData('text/plain');if(from)move(from,sq)});
+   boardEl.appendChild(el);
+  }
+  info();
+ }
+ function clickSquare(sq){
+  if(!conn||!conn.open||busy||game.turn()!==role)return;
+  const p=game.get(sq);
+  if(selected&&targets.includes(sq)){move(selected,sq);return}
+  if(p&&p.color===role){selected=sq;targets=game.moves({square:sq,verbose:true}).map(m=>m.to)}
+  else{selected=null;targets=[]}render();
+ }
+ function move(from,to){
+  if(!conn||!conn.open||busy||game.turn()!==role)return;
+  const p=game.get(from);if(!p)return;
+  let promotion='q';if(p.type==='p'&&(to[1]==='8'||to[1]==='1')){promotion=(prompt('ترقية البيدق: q وزير، r قلعة، b فيل، n حصان','q')||'q').toLowerCase();if(!'qrbn'.includes(promotion))promotion='q'}
+  const result=game.move({from,to,promotion});selected=null;targets=[];
+  if(result){send({type:'move',move:{from,to,promotion},fen:game.fen(),history:game.history()});render()}
+ }
+ function info(){
+  let msg=conn&&conn.open?(game.turn()==='w'?'دور الأبيض':'دور الأسود'):'أنشئ غرفة أو انضم إلى غرفة للعب.';
+  if(game.in_checkmate())msg='كش ملك! '+(game.turn()==='w'?'الأسود':'الأبيض')+' فاز. 🏆';
+  else if(game.in_stalemate()||game.in_threefold_repetition()||game.insufficient_material()||game.in_draw())msg='انتهت المباراة بالتعادل.';
+  else if(game.in_check())msg+=' · كش!';
+  if(conn&&conn.open&&game.turn()!==role&&!game.game_over())msg+=' · بانتظار الخصم';
+  statusEl.textContent=msg;
+  document.getElementById('whiteLabel').textContent=role==='w'?'أنت · الأبيض':(conn?'صديقك · الأبيض':'صاحب الغرفة');
+  document.getElementById('blackLabel').textContent=role==='b'?'أنت · الأسود':(conn?'صديقك · الأسود':'بانتظار اللاعب');
+  document.getElementById('undo').disabled=true;document.getElementById('reset').disabled=!(conn&&conn.open);
+  const hist=game.history();movesEl.innerHTML='';
+  if(!hist.length){movesEl.innerHTML='<span style="color:#82909e">لا توجد نقلات بعد</span>';return}
+  for(let i=0;i<hist.length;i+=2){const row=document.createElement('div');row.className='move-row';[String(i/2+1)+'.',hist[i]||'',hist[i+1]||''].forEach(t=>{const s=document.createElement('span');s.textContent=t;row.appendChild(s)});movesEl.appendChild(row)}
+  movesEl.scrollTop=movesEl.scrollHeight;
+ }
+ function setupConnection(c,asHost){
+  conn=c;conn.on('open',()=>{busy=false;setConn('متصل بالصديق');document.getElementById('shareBox').hidden=!asHost;statusEl.textContent='تم الاتصال! تبدأ المباراة بالأبيض.';if(asHost)send({type:'start',fen:game.fen(),history:game.history()});render()});
+  conn.on('data',data=>{
+   if(data.type==='start'){game.reset();if(data.history){data.history.forEach(m=>game.move(m))}render()}
+   if(data.type==='move'){game.reset();(data.history||[]).forEach(m=>game.move(m));render()}
+   if(data.type==='reset'){game.reset();render()}
+  });
+  conn.on('close',()=>{setConn('انقطع الاتصال');statusEl.textContent='انقطع اتصال الصديق. حاول إعادة الاتصال.';render()});
+  conn.on('error',e=>{setConn('خطأ في الاتصال');statusEl.textContent='تعذر الاتصال: '+e.type});
+ }
+ document.getElementById('create').onclick=()=>{
+  if(peer)peer.destroy();busy=true;role='w';game.reset();setConn('جارٍ إنشاء الغرفة...');
+  peer=new Peer();
+  peer.on('open',id=>{roomId=id;document.getElementById('roomCode').textContent=id;document.getElementById('shareBox').hidden=false;document.getElementById('connection').textContent='رمز الغرفة جاهز، بانتظار صديقك';document.getElementById('copy').onclick=()=>{const u=new URL(location.href);u.searchParams.set('room',id);navigator.clipboard.writeText(u.toString()).then(()=>setConn('تم نسخ رابط الدعوة')).catch(()=>setConn('انسخ الرمز يدوياً'))};});
+  peer.on('connection',c=>{if(conn&&conn.open){c.close();return}setupConnection(c,true)});
+  peer.on('error',e=>{busy=false;setConn('تعذر إنشاء الغرفة: '+e.type)});
+ };
+ document.getElementById('join').onclick=()=>{
+  const id=document.getElementById('room').value.trim()||new URLSearchParams(location.search).get('room');
+  if(!id){setConn('أدخل رمز الغرفة أولاً');return}
+  if(peer)peer.destroy();busy=true;role='b';setConn('جارٍ الاتصال بالغرفة...');
+  peer=new Peer();peer.on('open',()=>setupConnection(peer.connect(id,{reliable:true})));peer.on('error',e=>{busy=false;setConn('تعذر الاتصال: '+e.type)});
+ };
+ document.getElementById('reset').onclick=()=>{if(conn&&conn.open){game.reset();send({type:'reset'});render()}};
+ const invite=new URLSearchParams(location.search).get('room');if(invite)document.getElementById('room').value=invite;
+ render();
+})();
+</script></body></html>
